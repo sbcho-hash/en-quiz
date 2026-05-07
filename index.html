@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>영어 단어 맞추기</title>
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="description" content="여행 및 일상회화 영어 단어 맞추기 PWA 게임" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    :root{
+      --bg:#f6f8ff;
+      --card:#ffffff;
+      --text:#111827;
+      --muted:#6b7280;
+      --line:#e5e7eb;
+      --primary:#2563eb;
+      --primary-dark:#1d4ed8;
+      --good:#16a34a;
+      --bad:#dc2626;
+      --warn:#f59e0b;
+      --shadow:0 14px 35px rgba(15,23,42,.10);
+      --radius:22px;
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",Arial,sans-serif;background:var(--bg);color:var(--text)}
+    body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+    button,input,select{font:inherit}
+    .app{max-width:520px;margin:0 auto;min-height:100vh;padding:18px 16px 26px;display:flex;flex-direction:column;gap:14px}
+    .top{
+      background:linear-gradient(135deg,#1d4ed8,#60a5fa);
+      color:white;border-radius:28px;padding:22px 20px;box-shadow:var(--shadow);
+      position:relative;overflow:hidden;
+    }
+    .top:after{
+      content:"";position:absolute;right:-30px;top:-35px;width:140px;height:140px;border-radius:999px;
+      background:rgba(255,255,255,.16)
+    }
+    .eyebrow{font-size:13px;opacity:.9;margin-bottom:4px}
+    h1{font-size:26px;line-height:1.15;margin:0 0 8px;font-weight:800;letter-spacing:-.04em}
+    .subtitle{font-size:14px;line-height:1.5;opacity:.92;margin:0;max-width:360px}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+    .stat{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.20);border-radius:16px;padding:10px 8px;text-align:center;backdrop-filter:blur(10px)}
+    .stat b{display:block;font-size:18px;line-height:1;font-weight:800}
+    .stat span{display:block;font-size:11px;opacity:.85;margin-top:5px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+    .row{display:flex;gap:8px;align-items:center}
+    .between{justify-content:space-between}
+    .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .tab,.mode-btn,.small-btn{
+      border:1px solid var(--line);background:#fff;color:var(--text);border-radius:16px;
+      padding:12px 10px;font-weight:700;cursor:pointer;
+    }
+    .tab.active,.mode-btn.active{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
+    .mode-wrap{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    .small-btn{font-size:13px;padding:10px 12px;border-radius:14px;color:#374151}
+    .small-btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+    .small-btn.danger{color:#b91c1c;background:#fff1f2;border-color:#fecdd3}
+    .label{font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px}
+    .question-card{padding:20px 18px 18px}
+    .badge{display:inline-flex;align-items:center;gap:6px;background:#f3f4f6;color:#374151;border-radius:999px;padding:7px 10px;font-size:12px;font-weight:800}
+    .badge.good{background:#dcfce7;color:#166534}
+    .badge.bad{background:#fee2e2;color:#991b1b}
+    .prompt{margin:18px 0 8px;text-align:center}
+    .prompt .ko{font-size:32px;line-height:1.15;font-weight:900;letter-spacing:-.05em;word-break:keep-all}
+    .prompt .en{font-size:28px;line-height:1.18;font-weight:900;letter-spacing:-.03em;word-break:break-word}
+    .example{font-size:13px;color:var(--muted);text-align:center;line-height:1.45;min-height:38px;margin-top:8px}
+    .answer-box{display:flex;gap:8px;margin-top:18px}
+    input[type=text]{
+      width:100%;border:1.5px solid var(--line);border-radius:16px;padding:15px 14px;font-size:18px;
+      outline:none;background:#fbfdff;
+    }
+    input[type=text]:focus{border-color:#93c5fd;box-shadow:0 0 0 4px #dbeafe}
+    .submit{
+      white-space:nowrap;border:0;background:var(--primary);color:#fff;border-radius:16px;
+      padding:0 18px;font-weight:900;cursor:pointer;
+    }
+    .submit:active,.small-btn:active,.tab:active,.mode-btn:active,.option:active{transform:scale(.98)}
+    .options{display:grid;grid-template-columns:1fr;gap:9px;margin-top:18px}
+    .option{
+      width:100%;border:1px solid var(--line);background:#fff;border-radius:16px;padding:14px 12px;
+      font-weight:800;text-align:left;cursor:pointer;
+    }
+    .option.correct{background:#dcfce7;border-color:#86efac;color:#166534}
+    .option.wrong{background:#fee2e2;border-color:#fecaca;color:#991b1b}
+    .feedback{
+      margin-top:14px;border-radius:16px;padding:13px 14px;font-size:14px;line-height:1.45;display:none;
+    }
+    .feedback.show{display:block}
+    .feedback.good{background:#ecfdf5;color:#166534;border:1px solid #bbf7d0}
+    .feedback.bad{background:#fff1f2;color:#991b1b;border:1px solid #fecdd3}
+    .progress{height:10px;background:#eef2ff;border-radius:999px;overflow:hidden;margin-top:14px}
+    .bar{height:100%;width:0;background:linear-gradient(90deg,#2563eb,#60a5fa);border-radius:999px;transition:width .25s}
+    .mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .note-list{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;padding-right:2px}
+    .note{border:1px solid var(--line);border-radius:16px;padding:12px;background:#fbfdff}
+    .note b{display:block;font-size:15px;margin-bottom:4px}
+    .note span{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+    .hidden{display:none!important}
+    .toast{
+      position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);
+      background:#111827;color:#fff;border-radius:999px;padding:12px 16px;font-size:14px;font-weight:800;
+      opacity:0;pointer-events:none;transition:.22s;z-index:50;max-width:90%;white-space:nowrap;
+    }
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+    .footer{font-size:12px;color:var(--muted);text-align:center;line-height:1.5;padding:4px 8px 0}
+    dialog{
+      width:min(460px,calc(100% - 32px));border:0;border-radius:24px;padding:0;box-shadow:0 30px 80px rgba(15,23,42,.25)
+    }
+    dialog::backdrop{background:rgba(15,23,42,.45)}
+    .modal{padding:18px}
+    .modal h2{font-size:20px;margin:0 0 8px}
+    .modal p{font-size:14px;color:#4b5563;line-height:1.55;margin:0 0 12px}
+    textarea{
+      width:100%;min-height:150px;border:1px solid var(--line);border-radius:16px;padding:12px;resize:vertical;
+      font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#fbfdff;
+    }
+    .help{font-size:12px;color:var(--muted);line-height:1.45;margin-top:8px}
+    @media (max-width:380px){
+      .app{padding-left:12px;padding-right:12px}
+      h1{font-size:24px}
+      .prompt .ko{font-size:28px}
+      .stats{gap:6px}
+      .stat{padding:9px 5px}
+      .stat b{font-size:16px}
+      .tabs{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="top">
+      <div class="eyebrow">Travel & Daily English</div>
+      <h1>영어 단어 맞추기</h1>
+      <p class="subtitle">여행과 일상회화에서 자주 쓰는 단어를 게임처럼 반복해서 외워보세요.</p>
+      <div class="stats">
+        <div class="stat"><b id="score">0</b><span>점수</span></div>
+        <div class="stat"><b id="streak">0</b><span>연속</span></div>
+        <div class="stat"><b id="accuracy">0%</b><span>정답률</span></div>
+        <div class="stat"><b id="wrongCount">0</b><span>오답</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="label">카테고리</div>
+      <div class="tabs">
+        <button class="tab active" data-cat="travel">여행</button>
+        <button class="tab" data-cat="daily">일상회화</button>
+        <button class="tab" data-cat="all">전체</button>
+      </div>
+      <div class="mode-wrap">
+        <button class="mode-btn active" data-mode="typing">뜻 보고 영어 입력</button>
+        <button class="mode-btn" data-mode="choice">영어 보고 뜻 고르기</button>
+      </div>
+    </section>
+
+    <section class="card question-card">
+      <div class="row between">
+        <span id="categoryBadge" class="badge">여행</span>
+        <span id="roundBadge" class="badge">1 / 10</span>
+      </div>
+
+      <div class="prompt">
+        <div id="questionText" class="ko">공항</div>
+      </div>
+      <div id="exampleText" class="example">예문이 여기에 표시됩니다.</div>
+
+      <div id="typingArea" class="answer-box">
+        <input id="answerInput" type="text" placeholder="영어 단어를 입력하세요" autocomplete="off" autocapitalize="none" />
+        <button id="submitBtn" class="submit">확인</button>
+      </div>
+
+      <div id="choiceArea" class="options hidden"></div>
+
+      <div id="feedback" class="feedback"></div>
+
+      <div class="progress"><div id="progressBar" class="bar"></div></div>
+
+      <div class="row between" style="margin-top:14px">
+        <button id="hintBtn" class="small-btn">힌트</button>
+        <button id="skipBtn" class="small-btn">넘기기</button>
+        <button id="nextBtn" class="small-btn primary hidden">다음</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row between">
+        <div>
+          <div class="label" style="margin-bottom:2px">학습 관리</div>
+          <div style="font-size:13px;color:var(--muted)">오답노트와 단어장 관리</div>
+        </div>
+        <button id="resetBtn" class="small-btn danger">초기화</button>
+      </div>
+      <div class="mini-grid" style="margin-top:12px">
+        <button id="wrongBtn" class="small-btn">오답노트 보기</button>
+        <button id="wordBtn" class="small-btn">단어장 보기</button>
+      </div>
+    </section>
+
+    <p class="footer">GitHub Pages에 올리면 스마트폰에서 설치 가능한 PWA로 사용할 수 있습니다.</p>
+  </main>
+
+  <dialog id="listDialog">
+    <div class="modal">
+      <div class="row between">
+        <h2 id="dialogTitle">오답노트</h2>
+        <button id="closeDialog" class="small-btn">닫기</button>
+      </div>
+      <div id="dialogBody" class="note-list" style="margin-top:12px"></div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast">저장되었습니다.</div>
+
+<script>
+const WORDS = [
+  // Travel
+  {cat:"travel", ko:"공항", en:"airport", ex:"I arrived at the airport early.", aliases:["airport"]},
+  {cat:"travel", ko:"비행기", en:"airplane", ex:"The airplane leaves at 3 p.m.", aliases:["airplane","plane"]},
+  {cat:"travel", ko:"탑승권", en:"boarding pass", ex:"Please show your boarding pass.", aliases:["boarding pass"]},
+  {cat:"travel", ko:"여권", en:"passport", ex:"Do you have your passport?", aliases:["passport"]},
+  {cat:"travel", ko:"수하물", en:"baggage", ex:"Where can I pick up my baggage?", aliases:["baggage","luggage"]},
+  {cat:"travel", ko:"좌석", en:"seat", ex:"Can I change my seat?", aliases:["seat"]},
+  {cat:"travel", ko:"창가 자리", en:"window seat", ex:"I'd like a window seat.", aliases:["window seat"]},
+  {cat:"travel", ko:"통로 자리", en:"aisle seat", ex:"Can I have an aisle seat?", aliases:["aisle seat"]},
+  {cat:"travel", ko:"출발", en:"departure", ex:"The departure time changed.", aliases:["departure"]},
+  {cat:"travel", ko:"도착", en:"arrival", ex:"What is the arrival time?", aliases:["arrival"]},
+  {cat:"travel", ko:"환승", en:"transfer", ex:"I need to transfer in Tokyo.", aliases:["transfer","connection"]},
+  {cat:"travel", ko:"지연", en:"delay", ex:"There is a flight delay.", aliases:["delay"]},
+  {cat:"travel", ko:"세관", en:"customs", ex:"We need to go through customs.", aliases:["customs"]},
+  {cat:"travel", ko:"입국심사", en:"immigration", ex:"Immigration took about thirty minutes.", aliases:["immigration"]},
+  {cat:"travel", ko:"예약", en:"reservation", ex:"I have a reservation under Cho.", aliases:["reservation","booking"]},
+  {cat:"travel", ko:"호텔", en:"hotel", ex:"The hotel is near the station.", aliases:["hotel"]},
+  {cat:"travel", ko:"체크인", en:"check-in", ex:"What time is check-in?", aliases:["check-in","check in","checkin"]},
+  {cat:"travel", ko:"체크아웃", en:"check-out", ex:"Check-out is at 11 a.m.", aliases:["check-out","check out","checkout"]},
+  {cat:"travel", ko:"영수증", en:"receipt", ex:"Can I get a receipt?", aliases:["receipt"]},
+  {cat:"travel", ko:"지도", en:"map", ex:"Can you show me on the map?", aliases:["map"]},
+  {cat:"travel", ko:"길 안내", en:"directions", ex:"Could you give me directions?", aliases:["directions"]},
+  {cat:"travel", ko:"역", en:"station", ex:"Where is the nearest station?", aliases:["station"]},
+  {cat:"travel", ko:"버스 정류장", en:"bus stop", ex:"Is there a bus stop nearby?", aliases:["bus stop"]},
+  {cat:"travel", ko:"택시", en:"taxi", ex:"Let's take a taxi.", aliases:["taxi","cab"]},
+  {cat:"travel", ko:"기차", en:"train", ex:"The train is very crowded.", aliases:["train"]},
+  {cat:"travel", ko:"지하철", en:"subway", ex:"I usually take the subway.", aliases:["subway","metro"]},
+  {cat:"travel", ko:"편도", en:"one-way", ex:"I'd like a one-way ticket.", aliases:["one-way","one way"]},
+  {cat:"travel", ko:"왕복", en:"round trip", ex:"I need a round trip ticket.", aliases:["round trip","return ticket"]},
+  {cat:"travel", ko:"관광지", en:"tourist attraction", ex:"This is a famous tourist attraction.", aliases:["tourist attraction","attraction"]},
+  {cat:"travel", ko:"기념품", en:"souvenir", ex:"I bought a souvenir.", aliases:["souvenir"]},
+  {cat:"travel", ko:"가격", en:"price", ex:"What is the price?", aliases:["price"]},
+  {cat:"travel", ko:"할인", en:"discount", ex:"Is there a discount?", aliases:["discount"]},
+  {cat:"travel", ko:"현금", en:"cash", ex:"Do you accept cash?", aliases:["cash"]},
+  {cat:"travel", ko:"카드", en:"card", ex:"Can I pay by card?", aliases:["card","credit card"]},
+  {cat:"travel", ko:"환전", en:"currency exchange", ex:"Where is the currency exchange?", aliases:["currency exchange","exchange"]},
+  {cat:"travel", ko:"화장실", en:"restroom", ex:"Where is the restroom?", aliases:["restroom","bathroom","toilet"]},
+
+  // Daily conversation
+  {cat:"daily", ko:"인사", en:"greeting", ex:"A simple greeting can start a conversation.", aliases:["greeting"]},
+  {cat:"daily", ko:"아침", en:"morning", ex:"Good morning.", aliases:["morning"]},
+  {cat:"daily", ko:"오후", en:"afternoon", ex:"See you this afternoon.", aliases:["afternoon"]},
+  {cat:"daily", ko:"저녁", en:"evening", ex:"Good evening.", aliases:["evening"]},
+  {cat:"daily", ko:"감사합니다", en:"thank you", ex:"Thank you for your help.", aliases:["thank you","thanks"]},
+  {cat:"daily", ko:"죄송합니다", en:"sorry", ex:"I'm sorry I'm late.", aliases:["sorry"]},
+  {cat:"daily", ko:"괜찮아요", en:"it's okay", ex:"It's okay. Don't worry.", aliases:["it's okay","it is okay","okay"]},
+  {cat:"daily", ko:"잠시만요", en:"one moment", ex:"One moment, please.", aliases:["one moment","just a moment"]},
+  {cat:"daily", ko:"도움", en:"help", ex:"Can you help me?", aliases:["help"]},
+  {cat:"daily", ko:"질문", en:"question", ex:"I have a question.", aliases:["question"]},
+  {cat:"daily", ko:"대답", en:"answer", ex:"I don't know the answer.", aliases:["answer"]},
+  {cat:"daily", ko:"이해하다", en:"understand", ex:"I understand.", aliases:["understand"]},
+  {cat:"daily", ko:"모르다", en:"don't know", ex:"I don't know.", aliases:["don't know","do not know"]},
+  {cat:"daily", ko:"천천히", en:"slowly", ex:"Could you speak slowly?", aliases:["slowly"]},
+  {cat:"daily", ko:"다시", en:"again", ex:"Could you say that again?", aliases:["again"]},
+  {cat:"daily", ko:"가능하다", en:"possible", ex:"Is it possible?", aliases:["possible"]},
+  {cat:"daily", ko:"필요하다", en:"need", ex:"I need some water.", aliases:["need"]},
+  {cat:"daily", ko:"원하다", en:"want", ex:"I want a coffee.", aliases:["want"]},
+  {cat:"daily", ko:"좋아하다", en:"like", ex:"I like this place.", aliases:["like"]},
+  {cat:"daily", ko:"싫어하다", en:"dislike", ex:"I dislike crowded places.", aliases:["dislike","don't like","do not like"]},
+  {cat:"daily", ko:"배고픈", en:"hungry", ex:"I'm hungry.", aliases:["hungry"]},
+  {cat:"daily", ko:"목마른", en:"thirsty", ex:"I'm thirsty.", aliases:["thirsty"]},
+  {cat:"daily", ko:"피곤한", en:"tired", ex:"I'm tired today.", aliases:["tired"]},
+  {cat:"daily", ko:"바쁜", en:"busy", ex:"I'm busy right now.", aliases:["busy"]},
+  {cat:"daily", ko:"괜찮은", en:"fine", ex:"I'm fine, thank you.", aliases:["fine"]},
+  {cat:"daily", ko:"걱정하다", en:"worry", ex:"Don't worry.", aliases:["worry"]},
+  {cat:"daily", ko:"기다리다", en:"wait", ex:"Please wait here.", aliases:["wait"]},
+  {cat:"daily", ko:"전화하다", en:"call", ex:"I'll call you later.", aliases:["call"]},
+  {cat:"daily", ko:"메시지", en:"message", ex:"Please send me a message.", aliases:["message"]},
+  {cat:"daily", ko:"약속", en:"appointment", ex:"I have an appointment.", aliases:["appointment"]},
+  {cat:"daily", ko:"시간", en:"time", ex:"What time is it?", aliases:["time"]},
+  {cat:"daily", ko:"오늘", en:"today", ex:"I'm free today.", aliases:["today"]},
+  {cat:"daily", ko:"내일", en:"tomorrow", ex:"See you tomorrow.", aliases:["tomorrow"]},
+  {cat:"daily", ko:"어제", en:"yesterday", ex:"I met him yesterday.", aliases:["yesterday"]},
+  {cat:"daily", ko:"날씨", en:"weather", ex:"The weather is nice.", aliases:["weather"]},
+  {cat:"daily", ko:"문제", en:"problem", ex:"There is a small problem.", aliases:["problem","issue"]}
+];
+
+const state = {
+  category: "travel",
+  mode: "typing",
+  score: 0,
+  streak: 0,
+  total: 0,
+  correct: 0,
+  round: 1,
+  roundMax: 10,
+  current: null,
+  answered: false,
+  choices: [],
+  wrongNotes: JSON.parse(localStorage.getItem("wrongNotes.v1") || "[]")
+};
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  score:$("score"), streak:$("streak"), accuracy:$("accuracy"), wrongCount:$("wrongCount"),
+  categoryBadge:$("categoryBadge"), roundBadge:$("roundBadge"), questionText:$("questionText"),
+  exampleText:$("exampleText"), typingArea:$("typingArea"), choiceArea:$("choiceArea"),
+  answerInput:$("answerInput"), submitBtn:$("submitBtn"), feedback:$("feedback"),
+  progressBar:$("progressBar"), hintBtn:$("hintBtn"), skipBtn:$("skipBtn"), nextBtn:$("nextBtn"),
+  resetBtn:$("resetBtn"), wrongBtn:$("wrongBtn"), wordBtn:$("wordBtn"),
+  dialog:$("listDialog"), dialogTitle:$("dialogTitle"), dialogBody:$("dialogBody"), closeDialog:$("closeDialog"),
+  toast:$("toast")
+};
+
+function normalize(s){
+  return (s || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[’']/g,"'")
+    .replace(/[-_]/g," ")
+    .replace(/[?.!,]/g,"")
+    .replace(/\s+/g," ");
+}
+
+function labelCat(cat){
+  if(cat === "travel") return "여행";
+  if(cat === "daily") return "일상회화";
+  return "전체";
+}
+
+function currentPool(){
+  if(state.category === "all") return WORDS.slice();
+  return WORDS.filter(w => w.cat === state.category);
+}
+
+function pickWord(){
+  const pool = currentPool();
+  let next = pool[Math.floor(Math.random() * pool.length)];
+  if(state.current && pool.length > 1){
+    let guard = 0;
+    while(next.en === state.current.en && guard < 10){
+      next = pool[Math.floor(Math.random() * pool.length)];
+      guard++;
+    }
+  }
+  return next;
+}
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function makeChoices(word){
+  const pool = WORDS.filter(w => w.en !== word.en);
+  const wrong = shuffle(pool).slice(0,3).map(w => w.ko);
+  return shuffle([word.ko, ...wrong]);
+}
+
+function newQuestion(){
+  state.answered = false;
+  state.current = pickWord();
+  state.choices = makeChoices(state.current);
+
+  els.feedback.className = "feedback";
+  els.feedback.textContent = "";
+  els.nextBtn.classList.add("hidden");
+  els.skipBtn.classList.remove("hidden");
+  els.hintBtn.classList.remove("hidden");
+
+  els.categoryBadge.textContent = labelCat(state.current.cat);
+  els.roundBadge.textContent = `${state.round} / ${state.roundMax}`;
+
+  if(state.mode === "typing"){
+    els.typingArea.classList.remove("hidden");
+    els.choiceArea.classList.add("hidden");
+    els.questionText.className = "ko";
+    els.questionText.textContent = state.current.ko;
+    els.exampleText.textContent = "뜻을 보고 알맞은 영어 단어를 입력하세요.";
+    els.answerInput.value = "";
+    setTimeout(() => els.answerInput.focus(), 80);
+  } else {
+    els.typingArea.classList.add("hidden");
+    els.choiceArea.classList.remove("hidden");
+    els.questionText.className = "en";
+    els.questionText.textContent = state.current.en;
+    els.exampleText.textContent = state.current.ex;
+    renderChoices();
+  }
+
+  updateStats();
+}
+
+function renderChoices(){
+  els.choiceArea.innerHTML = "";
+  state.choices.forEach(choice => {
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.textContent = choice;
+    btn.onclick = () => checkChoice(btn, choice);
+    els.choiceArea.appendChild(btn);
+  });
+}
+
+function showFeedback(type, html){
+  els.feedback.className = `feedback show ${type}`;
+  els.feedback.innerHTML = html;
+}
+
+function saveWrong(word){
+  const now = new Date().toISOString();
+  const exists = state.wrongNotes.find(w => w.en === word.en);
+  if(exists){
+    exists.count += 1;
+    exists.last = now;
+  } else {
+    state.wrongNotes.unshift({
+      cat: word.cat, ko: word.ko, en: word.en, ex: word.ex, count: 1, last: now
+    });
+  }
+  state.wrongNotes = state.wrongNotes.slice(0,100);
+  localStorage.setItem("wrongNotes.v1", JSON.stringify(state.wrongNotes));
+}
+
+function checkTyping(){
+  if(state.answered) return;
+  const input = normalize(els.answerInput.value);
+  if(!input){
+    toast("정답을 입력해 주세요.");
+    return;
+  }
+  const ok = state.current.aliases.some(a => normalize(a) === input);
+  finishAnswer(ok);
+}
+
+function checkChoice(btn, choice){
+  if(state.answered) return;
+  const ok = choice === state.current.ko;
+  [...els.choiceArea.children].forEach(b => {
+    if(b.textContent === state.current.ko) b.classList.add("correct");
+  });
+  if(!ok) btn.classList.add("wrong");
+  finishAnswer(ok);
+}
+
+function finishAnswer(ok){
+  state.answered = true;
+  state.total += 1;
+  if(ok){
+    state.correct += 1;
+    state.score += 10 + Math.min(state.streak,5);
+    state.streak += 1;
+    showFeedback("good", `정답입니다. <b>${state.current.en}</b> = ${state.current.ko}`);
+  } else {
+    state.streak = 0;
+    saveWrong(state.current);
+    showFeedback("bad", `오답입니다. 정답은 <b>${state.current.en}</b> 입니다.<br>${state.current.ex}`);
+  }
+  els.nextBtn.classList.remove("hidden");
+  els.skipBtn.classList.add("hidden");
+  els.hintBtn.classList.add("hidden");
+  if(state.round >= state.roundMax){
+    els.nextBtn.textContent = "새 게임";
+  } else {
+    els.nextBtn.textContent = "다음";
+  }
+  updateStats();
+}
+
+function next(){
+  if(!state.answered){
+    saveWrong(state.current);
+  }
+  if(state.round >= state.roundMax){
+    toast(`게임 종료! 점수 ${state.score}점`);
+    state.round = 1;
+    state.score = 0;
+    state.streak = 0;
+    state.total = 0;
+    state.correct = 0;
+  } else {
+    state.round += 1;
+  }
+  newQuestion();
+}
+
+function hint(){
+  const en = state.current.en;
+  const letters = en.split("");
+  const revealed = letters.map((ch, idx) => {
+    if(ch === " " || ch === "-") return ch;
+    return idx === 0 || idx === letters.length - 1 ? ch : "_";
+  }).join("");
+  showFeedback("good", `힌트: <b>${revealed}</b>`);
+}
+
+function updateStats(){
+  els.score.textContent = state.score;
+  els.streak.textContent = state.streak;
+  els.accuracy.textContent = state.total ? `${Math.round(state.correct / state.total * 100)}%` : "0%";
+  els.wrongCount.textContent = state.wrongNotes.length;
+  els.progressBar.style.width = `${Math.min(100, (state.round-1) / state.roundMax * 100)}%`;
+}
+
+function toast(msg){
+  els.toast.textContent = msg;
+  els.toast.classList.add("show");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => els.toast.classList.remove("show"), 1500);
+}
+
+function renderList(type){
+  els.dialogBody.innerHTML = "";
+  if(type === "wrong"){
+    els.dialogTitle.textContent = "오답노트";
+    if(!state.wrongNotes.length){
+      els.dialogBody.innerHTML = `<div class="note"><b>아직 오답이 없습니다.</b><span>틀린 단어가 생기면 여기에 자동 저장됩니다.</span></div>`;
+    } else {
+      state.wrongNotes.forEach(w => {
+        const div = document.createElement("div");
+        div.className = "note";
+        div.innerHTML = `<b>${w.en} <span style="font-weight:700;color:#6b7280">(${w.ko})</span></b>
+          <span>${labelCat(w.cat)} · 오답 ${w.count}회</span>
+          <span>${w.ex}</span>`;
+        els.dialogBody.appendChild(div);
+      });
+    }
+  } else {
+    els.dialogTitle.textContent = "단어장";
+    currentPool().forEach(w => {
+      const div = document.createElement("div");
+      div.className = "note";
+      div.innerHTML = `<b>${w.en} <span style="font-weight:700;color:#6b7280">(${w.ko})</span></b>
+        <span>${labelCat(w.cat)} · ${w.ex}</span>`;
+      els.dialogBody.appendChild(div);
+    });
+  }
+  els.dialog.showModal();
+}
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.category = btn.dataset.cat;
+    state.round = 1;
+    newQuestion();
+  });
+});
+
+document.querySelectorAll(".mode-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.mode = btn.dataset.mode;
+    state.round = 1;
+    newQuestion();
+  });
+});
+
+els.submitBtn.addEventListener("click", checkTyping);
+els.answerInput.addEventListener("keydown", (e) => {
+  if(e.key === "Enter") checkTyping();
+});
+els.hintBtn.addEventListener("click", hint);
+els.skipBtn.addEventListener("click", () => {
+  saveWrong(state.current);
+  state.total += 1;
+  state.streak = 0;
+  showFeedback("bad", `넘겼습니다. 정답은 <b>${state.current.en}</b> 입니다.<br>${state.current.ex}`);
+  state.answered = true;
+  els.nextBtn.classList.remove("hidden");
+  els.skipBtn.classList.add("hidden");
+  els.hintBtn.classList.add("hidden");
+  updateStats();
+});
+els.nextBtn.addEventListener("click", next);
+els.resetBtn.addEventListener("click", () => {
+  if(confirm("점수와 오답노트를 모두 초기화할까요?")){
+    state.score = 0; state.streak = 0; state.total = 0; state.correct = 0; state.round = 1;
+    state.wrongNotes = [];
+    localStorage.removeItem("wrongNotes.v1");
+    newQuestion();
+    toast("초기화했습니다.");
+  }
+});
+els.wrongBtn.addEventListener("click", () => renderList("wrong"));
+els.wordBtn.addEventListener("click", () => renderList("words"));
+els.closeDialog.addEventListener("click", () => els.dialog.close());
+
+if("serviceWorker" in navigator){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
+newQuestion();
+</script>
+</body>
+</html>
